@@ -1,4 +1,4 @@
-// Call only after the visitor has opted into analytics. No automatic tracking.
+// Start only when the configured analytics preference allows collection.
 export function startAnalytics(endpoint) {
  if(navigator.globalPrivacyControl || navigator.doNotTrack==="1") return ()=>{};
  let session;
@@ -28,7 +28,7 @@ export function startAnalytics(endpoint) {
 }
 
 // Wire these methods to controls on a page that explicitly enables integration.
-export function configureConsent(endpoint, { enabled = false } = {}) {
+export function configureConsent(endpoint, { enabled = false, defaultAllowed = false } = {}) {
  const preference = "mh-analytics-consent";
  let stop;
  function apply(allowed) {
@@ -40,10 +40,11 @@ export function configureConsent(endpoint, { enabled = false } = {}) {
    catch { /* Consent applies to this page only when storage is unavailable. */ }
    apply(allowed === true);
  }
- const sync = event => { if (event.key === preference) apply(event.newValue === "yes"); };
+ const isAllowed = value => value === "yes" || (value === null && defaultAllowed);
+ const sync = event => { if (event.key === preference) apply(isAllowed(event.newValue)); };
  if (enabled) {
    window.addEventListener("storage", sync);
-   try { apply(localStorage.getItem(preference) === "yes"); } catch {}
+   try { apply(isAllowed(localStorage.getItem(preference))); } catch {}
  }
  return { setConsent, dispose() { apply(false); window.removeEventListener("storage", sync); } };
 }
